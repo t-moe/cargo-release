@@ -42,6 +42,10 @@ pub struct PublishStep {
     #[arg(long)]
     no_confirm: bool,
 
+    /// Allow uncommited changes
+    #[arg(long)]
+    allow_dirty: bool,
+
     #[command(flatten)]
     publish: crate::config::PublishArgs,
 }
@@ -121,12 +125,14 @@ impl PublishStep {
         let dry_run = !self.execute;
         let mut failed = false;
 
-        // STEP 0: Help the user make the right decisions.
-        failed |= !super::verify_git_is_clean(
-            ws_meta.workspace_root.as_std_path(),
-            dry_run,
-            log::Level::Error,
-        )?;
+        if !self.allow_dirty {
+            // STEP 0: Help the user make the right decisions.
+            failed |= !super::verify_git_is_clean(
+                ws_meta.workspace_root.as_std_path(),
+                dry_run,
+                log::Level::Error,
+            )?;
+        }
 
         failed |= !super::verify_git_branch(
             ws_meta.workspace_root.as_std_path(),
@@ -155,7 +161,7 @@ impl PublishStep {
         super::confirm("Publish", &selected_pkgs, self.no_confirm, dry_run)?;
 
         // STEP 3: cargo publish
-        publish(&selected_pkgs, dry_run)?;
+        publish(&selected_pkgs, dry_run, self.allow_dirty)?;
 
         super::finish(failed, dry_run)
     }
@@ -172,7 +178,7 @@ impl PublishStep {
     }
 }
 
-pub fn publish(pkgs: &[plan::PackageRelease], dry_run: bool) -> Result<(), CliError> {
+pub fn publish(pkgs: &[plan::PackageRelease], dry_run: bool, allow_dirty: bool) -> Result<(), CliError> {
     if pkgs.is_empty() {
         Ok(())
     } else {
@@ -186,9 +192,9 @@ pub fn publish(pkgs: &[plan::PackageRelease], dry_run: bool) -> Result<(), CliEr
                 .all(|p| p.config.registry() == registry && p.config.target.as_deref() == target)
         {
             let manifest_path = &first_pkg.manifest_path;
-            workspace_publish(manifest_path, pkgs, registry, target, dry_run)
+            workspace_publish(manifest_path, pkgs, registry, target, dry_run, allow_dirty)
         } else {
-            serial_publish(pkgs, publish_grace_sleep, dry_run)
+            serial_publish(pkgs, publish_grace_sleep, dry_run, allow_dirty)
         }
     }
 }
@@ -199,6 +205,7 @@ fn workspace_publish(
     registry: Option<&str>,
     target: Option<&str>,
     dry_run: bool,
+    allow_dirty: bool,
 ) -> Result<(), CliError> {
     let crate_names = pkgs.iter().map(|p| p.meta.name.as_str()).join(", ");
     let _ = crate::ops::shell::status("Publishing", crate_names);
@@ -217,6 +224,7 @@ fn workspace_publish(
         .collect::<Vec<_>>();
     if !crate::ops::cargo::publish(
         dry_run,
+        allow_dirty,
         verify,
         manifest_path,
         &pkgids,
@@ -234,6 +242,7 @@ fn serial_publish(
     pkgs: &[plan::PackageRelease],
     publish_grace_sleep: Option<u64>,
     dry_run: bool,
+    allow_dirty: bool,
 ) -> Result<(), CliError> {
     for pkg in pkgs {
         if !pkg.config.publish() {
@@ -261,6 +270,7 @@ fn serial_publish(
         let pkgid = &[crate_name];
         if !crate::ops::cargo::publish(
             dry_run,
+            allow_dirty,
             verify,
             &pkg.manifest_path,
             pkgid,
