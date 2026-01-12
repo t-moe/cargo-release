@@ -48,6 +48,8 @@ pub struct PublishStep {
 
 impl PublishStep {
     pub fn run(&self) -> Result<(), CliError> {
+        let _ =
+            crate::ops::shell::warn("Running custom version of cargo-release until https://github.com/crate-ci/cargo-release/issues/670 is fixed");
         git::git_version()?;
 
         if self.dry_run {
@@ -92,7 +94,7 @@ impl PublishStep {
                 if crate::ops::cargo::is_published(
                     &mut index,
                     &pkg.manifest_path,
-                    pkg.config.registry(),
+                    pkg.meta.publish.as_ref().map(|v|v.first().map(|s|s.as_str())).flatten().or(pkg.config.registry()),
                     crate_name,
                     &version.full_version_string,
                     pkg.config.certs_source(),

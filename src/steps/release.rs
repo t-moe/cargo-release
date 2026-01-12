@@ -166,7 +166,7 @@ impl ReleaseStep {
                 if !cargo::is_published(
                     &mut index,
                     &pkg.manifest_path,
-                    pkg.config.registry(),
+                    pkg.meta.publish.as_ref().map(|v|v.first().map(|s|s.as_str())).flatten().or(pkg.config.registry()),
                     crate_name,
                     &version.full_version_string,
                     pkg.config.certs_source(),
@@ -216,7 +216,7 @@ impl ReleaseStep {
             if cargo::is_published(
                 &mut index,
                 &pkg.manifest_path,
-                pkg.config.registry(),
+                pkg.meta.publish.as_ref().map(|v|v.first().map(|s|s.as_str())).flatten().or(pkg.config.registry()),
                 crate_name,
                 &version.full_version_string,
                 pkg.config.certs_source(),
