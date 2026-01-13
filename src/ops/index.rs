@@ -1,5 +1,4 @@
 use crate::config::CertsSource;
-use cargo_utils::{registry_token, registry_url};
 use secrecy::{ExposeSecret, SecretString};
 use std::borrow::Cow;
 use std::collections::hash_map::Entry;
@@ -7,6 +6,7 @@ use std::path::Path;
 use tame_index::IndexUrl;
 use tame_index::krate::IndexKrate;
 use tame_index::utils::flock::FileLock;
+use crate::ops::registry_token::{registry_token, registry_url};
 
 /// Provides access to the remote registries (crates.io and custom ones)
 #[derive(Default)]

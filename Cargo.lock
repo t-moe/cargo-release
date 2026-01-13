@@ -239,12 +239,13 @@ dependencies = [
  "bstr",
  "cargo-test-support",
  "cargo_metadata",
- "cargo_utils",
  "clap",
  "clap-cargo",
+ "dirs",
  "dirs-next",
  "dunce",
  "env_logger",
+ "fs-err",
  "git-conventional",
  "git2",
  "globset",
@@ -266,6 +267,7 @@ dependencies = [
  "toml",
  "toml_edit",
  "trycmd",
+ "url",
 ]
 
 [[package]]
@@ -339,25 +341,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.17",
-]
-
-[[package]]
-name = "cargo_utils"
-version = "0.1.75"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "802ead07a272fa987e1d5e2c4ac3a66d26df96c7168b93eefb4d6db93609579d"
-dependencies = [
- "anyhow",
- "cargo_metadata",
- "dirs",
- "dunce",
- "fs-err",
- "secrecy",
- "semver",
- "serde",
- "toml",
- "toml_edit",
- "url",
 ]
 
 [[package]]

@@ -7,3 +7,4 @@ pub mod shell;
 pub mod version;
 
 pub(crate) mod diff;
+mod registry_token;
