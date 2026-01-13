@@ -166,6 +166,7 @@ struct Source {
 #[derive(Debug, Deserialize)]
 struct Registry {
     index: Option<String>,
+    token: Option<String>,
 }
 
 pub (super) fn cargo_home() -> anyhow::Result<PathBuf> {
@@ -180,12 +181,20 @@ pub (super) fn cargo_home() -> anyhow::Result<PathBuf> {
 
 
 
-pub (super) fn registry_token(registry: Option<&str>) -> anyhow::Result<Option<SecretString>> {
+pub (super) fn registry_token(manifest_path: &Path, registry: Option<&str>) -> anyhow::Result<Option<SecretString>> {
     let mut token = registry_token_from_env(registry);
     if token.is_none() {
         token = registry_token_from_credential_file(registry).with_context(|| {
             format!(
                 "can't retreive token from credential file for registry `{}`",
+                registry.unwrap_or("crates.io"),
+            )
+        })?;
+    }
+    if token.is_none() {
+        token = registry_token_from_cargo_config(manifest_path, registry).with_context(|| {
+            format!(
+                "can't retreive token from cargo config file for registry `{}`",
                 registry.unwrap_or("crates.io"),
             )
         })?;
@@ -223,6 +232,56 @@ pub (super) fn registry_token_from_credential_file(
         .and_then(|r| r.token.clone())
         .map(|t| t.into());
     Ok(token)
+}
+
+pub (super) fn registry_token_from_cargo_config(
+    manifest_path: &Path,
+    registry: Option<&str>,
+) -> anyhow::Result<Option<SecretString>> {
+
+    fn read_config(
+        path: impl AsRef<Path>,
+        registry: Option<&str>,
+    ) -> anyhow::Result<Option<SecretString>> {
+        let content = fs_err::read_to_string(path).context("failed to read cargo config file")?;
+        let config = toml::from_str::<CargoConfig>(&content).context("Invalid cargo config")?;
+        for (key, value) in config.registries {
+            if let Some(token) = value.token {
+                if let Some(reg) = registry && reg == key {
+                    return Ok(Some(token.to_string().into()))
+                }
+                if registry.is_none() && key == CRATES_IO_REGISTRY {
+                    return Ok(Some(token.to_string().into()))
+                }
+            }
+        }
+        Ok(None)
+    }
+
+
+    // ref: https://doc.rust-lang.org/cargo/reference/config.html#hierarchical-structure
+    for work_dir in manifest_path
+        .parent()
+        .expect("there must be a parent directory")
+        .ancestors()
+    {
+        let work_cargo_dir = work_dir.join(".cargo");
+        let config_path = work_cargo_dir.join("config");
+        if config_path.is_file() {
+            if let Some(token) = read_config(&config_path, registry)? {
+                return Ok(Some(token));
+            }
+        } else {
+            let config_path = work_cargo_dir.join("config.toml");
+            if config_path.is_file() {
+                if let Some(token) = read_config(&config_path, registry)? {
+                    return Ok(Some(token));
+                }
+            }
+        }
+    }
+
+    Ok(None)
 }
 
 fn read_cargo_credentials() -> anyhow::Result<Option<CargoCredentials>> {

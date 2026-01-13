@@ -35,7 +35,7 @@ impl CratesIndex {
             Entry::Vacant(entry) => {
                 let (index_url, token) = if let Some(registry) = registry {
                     let url = registry_url(manifest, Some(registry))?.to_string();
-                    let token = registry_token(Some(registry))?;
+                    let token = registry_token(manifest, Some(registry))?;
                     (IndexUrl::NonCratesIo(Cow::Owned(url)), token)
                 } else {
                     (IndexUrl::CratesIoSparse, None)
