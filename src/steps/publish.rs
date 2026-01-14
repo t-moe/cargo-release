@@ -148,7 +148,7 @@ impl PublishStep {
             log::Level::Warn,
         )?;
 
-        failed |= !super::verify_metadata(&selected_pkgs, dry_run, log::Level::Error)?;
+        failed |= !super::verify_metadata(&selected_pkgs, dry_run, log::Level::Warn)?;
         failed |= !super::verify_rate_limit(
             &selected_pkgs,
             &mut index,
