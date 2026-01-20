@@ -117,10 +117,10 @@ impl PublishStep {
             .into_iter()
             .map(|(_, pkg)| pkg)
             .partition(|p| p.config.release());
-        if selected_pkgs.is_empty() {
+        /*if selected_pkgs.is_empty() {
             let _ = crate::ops::shell::error("no packages selected");
             return Err(2.into());
-        }
+        }*/
 
         let dry_run = !self.execute;
         let mut failed = false;
