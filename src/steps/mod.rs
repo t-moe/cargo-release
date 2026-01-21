@@ -279,7 +279,7 @@ pub fn verify_metadata(
     dry_run: bool,
     level: log::Level,
 ) -> Result<bool, crate::error::CliError> {
-    let mut success = true;
+    let mut metadata_complete = true;
 
     for pkg in pkgs {
         if !pkg.config.publish() {
@@ -328,12 +328,16 @@ pub fn verify_metadata(
                     missing.join("\n  ")
                 ),
             );
-            success = false;
+            metadata_complete = false;
         }
     }
 
-    if !success && level == log::Level::Error && !dry_run {
-        return Err(101.into());
+    let mut success = true;
+    if level == log::Level::Error && !metadata_complete {
+        success = false;
+        if !dry_run {
+            return Err(101.into());
+        }
     }
 
     Ok(success)
