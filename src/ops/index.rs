@@ -1,4 +1,5 @@
 use crate::config::CertsSource;
+use cargo_utils::{registry_token, registry_url};
 use secrecy::{ExposeSecret, SecretString};
 use std::borrow::Cow;
 use std::collections::hash_map::Entry;
@@ -6,7 +7,6 @@ use std::path::Path;
 use tame_index::IndexUrl;
 use tame_index::krate::IndexKrate;
 use tame_index::utils::flock::FileLock;
-use crate::ops::registry_token::{registry_token, registry_url};
 
 /// Provides access to the remote registries (crates.io and custom ones)
 #[derive(Default)]
@@ -35,7 +35,7 @@ impl CratesIndex {
             Entry::Vacant(entry) => {
                 let (index_url, token) = if let Some(registry) = registry {
                     let url = registry_url(manifest, Some(registry))?.to_string();
-                    let token = registry_token(manifest, Some(registry))?;
+                    let token = registry_token(Some(registry))?;
                     (IndexUrl::NonCratesIo(Cow::Owned(url)), token)
                 } else {
                     (IndexUrl::CratesIoSparse, None)
